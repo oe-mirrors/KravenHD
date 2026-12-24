@@ -19,7 +19,8 @@ from Components.Converter.Converter import Converter
 from Components.Element import cached
 from Components.config import config
 from enigma import eTimer
-import requests, time, os, gettext
+import time, os, gettext
+from threading import Thread
 from Components.Converter.Poll import Poll
 from Plugins.Extensions.KravenHD import ping
 from lxml import etree
@@ -41,6 +42,27 @@ def _(txt):
 
 WEATHER_DATA = None
 WEATHER_LOAD = True
+WEATHER_TIME = 0  # When the data was downloaded.
+WEATHER_THREAD = None  # The download that is running.
+
+def loadWeather():
+	# This runs in a thread. The ping waits up to 1.5 seconds when there is no connection to
+	# the internet and the download takes its time too. Neither may hold up the user
+	# interface, and one download is enough for all the weather elements of the skin.
+	global WEATHER_DATA
+	global WEATHER_LOAD
+	global WEATHER_TIME
+	try:
+		r = ping.doOne("8.8.8.8", 1.5)
+		if r != None and r <= 1.5:
+			print("[KravenHD]: download from URL")
+			import requests  # Imported here and not at the top: the import takes seconds on a slow receiver.
+			res = requests.get('http://weather.service.msn.com/data.aspx?src=windows&weadegreetype=C&culture=' + str(config.plugins.KravenHD.msn_language.value) + '&wealocations=' + str(config.plugins.KravenHD.msn_code.value), timeout=1.5)
+			WEATHER_DATA = fromstring(res.text)
+			WEATHER_TIME = time.time()
+			WEATHER_LOAD = False
+	except:
+		pass
 
 class KravenHDWeather(Poll, Converter, object):
 	def __init__(self, type):
@@ -52,6 +74,8 @@ class KravenHDWeather(Poll, Converter, object):
 		self.timer = eTimer()
 		self.timer.callback.append(self.reset)
 		self.timer.callback.append(self.get_Data)
+		self.loadTimer = eTimer()
+		self.loadTimer.callback.append(self.checkLoaded)
 		self.data = None
 		self.get_Data()
 
@@ -90,27 +114,31 @@ class KravenHDWeather(Poll, Converter, object):
 
 	def reset(self):
 		global WEATHER_LOAD
-		WEATHER_LOAD = True
+		if time.time() - WEATHER_TIME > 60:  # The first element whose timer is due starts the download for all of them.
+			WEATHER_LOAD = True
 		self.timer.stop()
 
 	def get_Data(self):
-		global WEATHER_DATA
-		global WEATHER_LOAD
+		global WEATHER_THREAD
 		if WEATHER_LOAD == True:
-			try:
-				r = ping.doOne("8.8.8.8", 1.5)
-				if r != None and r <= 1.5:
-					print("[KravenHD]: download from URL")
-					res = requests.get('http://weather.service.msn.com/data.aspx?src=windows&weadegreetype=C&culture=' + str(config.plugins.KravenHD.msn_language.value) + '&wealocations=' + str(config.plugins.KravenHD.msn_code.value), timeout=1.5)
-					self.data = fromstring(res.text)
-					WEATHER_DATA = self.data
-					WEATHER_LOAD = False
-			except:
-				pass
-			timeout = max(15, int(config.plugins.KravenHD.refreshInterval.value)) * 1000.0 * 60.0
-			self.timer.start(int(timeout), True)
+			if WEATHER_THREAD is None or not WEATHER_THREAD.is_alive():
+				WEATHER_THREAD = Thread(target=loadWeather, name="KravenHDWeather")
+				WEATHER_THREAD.daemon = True
+				WEATHER_THREAD.start()
+			self.loadTimer.start(500, False)
 		else:
 			self.data = WEATHER_DATA
+		if not self.timer.isActive():  # Every element keeps a timer, so the refresh doesn't depend on a single one.
+			timeout = max(15, int(config.plugins.KravenHD.refreshInterval.value)) * 1000.0 * 60.0
+			self.timer.start(int(timeout), True)
+
+	def checkLoaded(self):
+		if WEATHER_LOAD == False:  # The download has arrived: show it now and not only with the next poll.
+			self.loadTimer.stop()
+			self.data = WEATHER_DATA
+			self.changed((self.CHANGED_POLL,))
+		elif WEATHER_THREAD is None or not WEATHER_THREAD.is_alive():  # The download has failed.
+			self.loadTimer.stop()
 
 	def getTemperature_current(self):
 		try:
