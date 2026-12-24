@@ -35,7 +35,7 @@ from Components.Pixmap import Pixmap
 from Components.Sources.CanvasSource import CanvasSource
 from Components.SystemInfo import SystemInfo
 from PIL import Image, ImageFilter, ImageDraw
-import gettext, time, subprocess, requests
+import gettext, time, subprocess
 from enigma import ePicLoad, getDesktop, eConsoleAppContainer, eTimer
 from Tools.Directories import fileExists, resolveFilename, SCOPE_LANGUAGE, SCOPE_PLUGINS
 from xml.etree.ElementTree import fromstring
@@ -2460,6 +2460,7 @@ class KravenHD(ConfigListScreen, Screen):
 
 	def getCityByIP(self):
 		try:
+			import requests  # Imported here and not at the top: the import takes seconds on a slow receiver, and this file is loaded on every start of Enigma2.
 			res_city = requests.get('http://ip-api.com/json/?lang=de&fields=status,city', timeout=1)
 			data_city = res_city.json()
 			if data_city['status'] == 'success':
@@ -2469,6 +2470,7 @@ class KravenHD(ConfigListScreen, Screen):
 
 	def checkCode(self):
 		if self.InternetAvailable:
+			import requests  # Imported here, see getCityByIP().
 			option = self["config"].getCurrent()[1]
 			if option.value == "auto-ip":
 				cityip = self.getCityByIP()
