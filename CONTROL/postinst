@@ -4,6 +4,7 @@ if [ -f /tmp/kravenhdskin ]; then
 fi
 if [ -d /tmp/graphicshd ]; then
     mv -f /tmp/graphicshd/* /usr/share/enigma2/KravenHD/graphics/
+    rmdir /tmp/graphicshd
 fi
 if [ -f /tmp/skin-user-hd.xml ]; then
     mv -f /tmp/skin-user-hd.xml /usr/lib/enigma2/python/Plugins/Extensions/KravenHD/data/HD/skin-user.xml
