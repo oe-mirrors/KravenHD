@@ -4245,13 +4245,10 @@ if len(listitems.list) &gt; 2:
     <panel name="Exit"/>
   </screen>
 
-  <screen name="NumberZap" position="center,center" size="270,65" title="QuickZap" flags="wfNoBorder" backgroundColor="Kravenbg6">
-	<widget name="channel" position="20,10" size="150,45" font="Regular2;35" backgroundColor="Kravenbg6" halign="left" valign="center" foregroundColor="KravenFont2" transparent="1"/>
-	<widget name="number" position="180,10" size="70,45" font="Regular2;35" backgroundColor="Kravenbg6" halign="right" valign="center" foregroundColor="KravenFont1" transparent="1"/>
-	<eLabel backgroundColor="KravenBorder" position="0,0" size="270,1" />
-	<eLabel backgroundColor="KravenBorder" position="0,0" size="1,65" />
-	<eLabel backgroundColor="KravenBorder" position="0,64" size="270,1" />
-	<eLabel backgroundColor="KravenBorder" position="269,0" size="1,65" />
+  <screen name="NumberZap" position="center,center" size="440,124" title="QuickZap" flags="wfNoBorder" backgroundColor="transparent">
+	<eLabel position="0,0" size="440,124" backgroundColor="Kravenbg" cornerRadius="18" zPosition="-1"/>
+	<widget name="number" position="20,8" size="400,68" font="Regular;54" foregroundColor="KravenFont1" backgroundColor="Kravenbg" transparent="1" halign="center" valign="center" noWrap="1" zPosition="1"/>
+	<widget name="servicename" position="20,76" size="400,36" font="Regular;26" foregroundColor="KravenFont2" backgroundColor="Kravenbg" transparent="1" halign="center" valign="center" noWrap="1" zPosition="1"/>
   </screen>
 
   <screen name="AutoDiseqc" position="0,0" size="1280,720" flags="wfNoBorder" title="AutoDiseqc" backgroundColor="transparent">
